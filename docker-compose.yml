@@ -1,0 +1,45 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: pg_dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: plataforma_dev
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: postgres_dev_1234
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    command: >
+      postgres
+      -c max_connections=50
+      -c shared_buffers=128MB
+      -c work_mem=4MB
+    ports:
+      - "5433:5432"
+    networks:
+      - backend
+
+  postgrest:
+    image: postgrest/postgrest:latest
+    container_name: postgrest_dev
+    depends_on:
+      - postgres
+    environment:
+        PGRST_DB_URI: postgres://admin:postgres_dev_1234@pg_dev:5432/plataforma_dev
+        PGRST_DB_SCHEMA: api
+        PGRST_DB_ANON_ROLE: web_anon
+        PGRST_DB_POOL: 10
+    ports:
+      - "3000:3000"
+    networks:
+      - backend
+
+volumes:
+  pgdata:
+
+networks:
+  backend:
+    driver: bridge
